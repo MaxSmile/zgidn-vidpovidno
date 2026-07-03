@@ -59,7 +59,7 @@ D1 краще підходить за KV, якщо крім простого cac
 - `to_plain`: не кешувати повний input автоматично;
 - shared case для будь-якого режиму створювати лише після натискання
   `Створити публічне посилання`;
-- перед створенням case у режимі `to_plain` показувати підтвердження:
+- перед створенням case у будь-якому режимі показувати підтвердження:
   `Посилання буде доступне кожному, хто його отримає`;
 - не індексувати case-сторінки пошуковиками;
 - не записувати source/result JSON у звичайні Worker logs.
@@ -217,7 +217,8 @@ hash, якщо мета — cache hit для однакового запиту.
 ```json
 {
   "id": "4a7c2f0918ab43d693e1",
-  "url": "https://zgidno-vidpovidno.web.app/?case=4a7c2f0918ab43d693e1"
+  "url": "https://zgidno-vidpovidno.web.app/?case=4a7c2f0918ab43d693e1",
+  "expiresAt": "2026-07-13T05:00:00.000Z"
 }
 ```
 
@@ -266,7 +267,9 @@ hash, якщо мета — cache hit для однакового запиту.
 - Максимальний `result_json + ui_json`: 64 KB.
 - Валідувати обидві response schemas у Worker перед записом.
 - Використовувати D1 prepared statements і `.bind()`.
-- Rate limit для `POST /cases`, окремий від generation limit.
+- Layered abuse controls для `POST /cases` і generation: body limits, schema
+  validation, origin restrictions, provider budget ceilings, and optional
+  Turnstile/friction for suspicious traffic.
 - Дозволити CORS лише production origin і localhost під час розробки замість
   `*`, якщо API стає сховищем публічних даних.
 - Додати `Cache-Control: public, max-age=300` для `GET /cases/:id`, бо snapshot
@@ -276,7 +279,7 @@ hash, якщо мета — cache hit для однакового запиту.
 ## Retention
 
 - cache entries у майбутньому можна зберігати 30 днів;
-- public shared cases є постійними, `expires_at` для них залишається `NULL`;
+- public shared cases за замовчуванням зберігаються 30 днів через `expires_at`;
 - для sensitive content у майбутньому потрібен окремий механізм видалення.
 
 ## Observability

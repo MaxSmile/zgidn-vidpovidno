@@ -350,12 +350,14 @@ export default function Translator() {
     if (mode === "to_plain" && !plainData) return null;
     if (mode === "to_bureaucratic" && !reportData) return null;
 
-    if (
-      mode === "to_plain" &&
-      !savedCaseId &&
-      !window.confirm("Посилання буде публічним: кожен, хто його отримає, зможе прочитати цей документ і пояснення. Продовжити?")
-    ) {
-      return null;
+    if (!savedCaseId) {
+      const confirmMessage = mode === "to_plain"
+        ? "Посилання буде публічним протягом 30 днів: кожен, хто його отримає, зможе прочитати цей документ і пояснення. Не вставляйте секретні або персональні дані. Продовжити?"
+        : "Посилання буде публічним протягом 30 днів: кожен, хто його отримає, зможе прочитати опис інциденту та згенерований рапорт. Не вставляйте секретні або персональні дані. Продовжити?";
+
+      if (!window.confirm(confirmMessage)) {
+        return null;
+      }
     }
 
     setIsShareLoading(true);

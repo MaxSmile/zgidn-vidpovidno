@@ -1,6 +1,9 @@
 const CASE_ID_PATTERN = /^[a-f0-9]{20}$/;
 const MAX_CASE_BODY_BYTES = 64 * 1024;
+const MAX_GENERATION_BODY_BYTES = 96 * 1024;
+const MAX_GENERATION_TEXT_CHARS = 80_000;
 const MAX_SOURCE_TEXT_LENGTH = 12_000;
+const SHARED_CASE_TTL_SECONDS = 30 * 24 * 60 * 60;
 const CASE_PROMPT_VERSION = "shared-case-v1";
 
 const corsHeaders = {
@@ -77,6 +80,7 @@ async function createCase(request, env) {
   }
 
   const now = Math.floor(Date.now() / 1000);
+  const expiresAt = now + SHARED_CASE_TTL_SECONDS;
   let id;
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -97,7 +101,7 @@ async function createCase(request, env) {
           uiJson,
           CASE_PROMPT_VERSION,
           now,
-          null
+          expiresAt
         )
         .run();
 
@@ -116,6 +120,7 @@ async function createCase(request, env) {
     {
       id,
       url: publicAppUrl.toString(),
+      expiresAt: new Date(expiresAt * 1000).toISOString(),
     },
     201,
     { "Cache-Control": "no-store" }
@@ -170,7 +175,7 @@ async function getCase(id, env) {
 }
 
 async function generate(request, env) {
-  const requestData = await request.json();
+  const requestData = await readGenerationBody(request);
 
   const geminiResponse = await tryGemini(requestData, env);
   if (geminiResponse) {
@@ -178,6 +183,164 @@ async function generate(request, env) {
   }
 
   return await fallbackToCloudflareAI(requestData, env);
+}
+
+async function readGenerationBody(request) {
+  assertJsonContentType(request);
+
+  const contentLength = Number(request.headers.get("Content-Length"));
+  if (Number.isFinite(contentLength) && contentLength > MAX_GENERATION_BODY_BYTES) {
+    throw new RequestError("Generation payload is too large", 413);
+  }
+
+  const rawBody = await request.text();
+  if (byteLength(rawBody) > MAX_GENERATION_BODY_BYTES) {
+    throw new RequestError("Generation payload is too large", 413);
+  }
+
+  let body;
+  try {
+    body = JSON.parse(rawBody);
+  } catch {
+    throw new RequestError("Request body must be valid JSON", 400);
+  }
+
+  const validationError = validateGenerationBody(body);
+  if (validationError) {
+    throw new RequestError(validationError, 400);
+  }
+
+  return body;
+}
+
+function validateGenerationBody(body) {
+  if (!isPlainObject(body)) {
+    return "Request body must be a JSON object";
+  }
+
+  if (!Array.isArray(body.contents) || body.contents.length === 0 || body.contents.length > 4) {
+    return "contents must contain 1-4 messages";
+  }
+
+  let totalTextChars = 0;
+  for (const content of body.contents) {
+    if (!isPlainObject(content) || (content.role !== "user" && content.role !== "model")) {
+      return "contents contains an unsupported message";
+    }
+
+    const partsError = validateTextParts(content.parts);
+    if (partsError) return partsError;
+    totalTextChars += countTextPartChars(content.parts);
+  }
+
+  if (body.systemInstruction !== undefined) {
+    if (!isPlainObject(body.systemInstruction)) {
+      return "systemInstruction must be an object";
+    }
+
+    const partsError = validateTextParts(body.systemInstruction.parts);
+    if (partsError) return partsError;
+    totalTextChars += countTextPartChars(body.systemInstruction.parts);
+  }
+
+  if (totalTextChars > MAX_GENERATION_TEXT_CHARS) {
+    return "Generation prompt is too long";
+  }
+
+  if (body.generationConfig !== undefined) {
+    if (!isPlainObject(body.generationConfig)) {
+      return "generationConfig must be an object";
+    }
+
+    const allowedConfigKeys = new Set([
+      "responseMimeType",
+      "temperature",
+      "topP",
+      "topK",
+      "maxOutputTokens",
+      "stopSequences",
+    ]);
+    for (const key of Object.keys(body.generationConfig)) {
+      if (!allowedConfigKeys.has(key)) {
+        return `Unsupported generationConfig field: ${key}`;
+      }
+    }
+
+    if (
+      body.generationConfig.responseMimeType !== undefined &&
+      body.generationConfig.responseMimeType !== "application/json"
+    ) {
+      return "responseMimeType must be application/json";
+    }
+
+    if (
+      body.generationConfig.temperature !== undefined &&
+      !isNumberInRange(body.generationConfig.temperature, 0, 2)
+    ) {
+      return "temperature must be a number between 0 and 2";
+    }
+
+    if (
+      body.generationConfig.topP !== undefined &&
+      !isNumberInRange(body.generationConfig.topP, 0, 1)
+    ) {
+      return "topP must be a number between 0 and 1";
+    }
+
+    if (
+      body.generationConfig.topK !== undefined &&
+      !isIntegerInRange(body.generationConfig.topK, 1, 100)
+    ) {
+      return "topK must be an integer between 1 and 100";
+    }
+
+    if (
+      body.generationConfig.maxOutputTokens !== undefined &&
+      !isIntegerInRange(body.generationConfig.maxOutputTokens, 1, 20_000)
+    ) {
+      return "maxOutputTokens must be an integer between 1 and 20000";
+    }
+
+    if (body.generationConfig.stopSequences !== undefined) {
+      if (
+        !Array.isArray(body.generationConfig.stopSequences) ||
+        body.generationConfig.stopSequences.length > 5 ||
+        !body.generationConfig.stopSequences.every((value) => (
+          typeof value === "string" && value.length > 0 && value.length <= 100
+        ))
+      ) {
+        return "stopSequences must contain up to 5 non-empty strings";
+      }
+    }
+  }
+
+  return null;
+}
+
+function isNumberInRange(value, min, max) {
+  return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
+}
+
+function isIntegerInRange(value, min, max) {
+  return Number.isInteger(value) && value >= min && value <= max;
+}
+
+function validateTextParts(parts) {
+  if (!Array.isArray(parts) || parts.length === 0 || parts.length > 8) {
+    return "message parts must contain 1-8 text parts";
+  }
+
+  for (const part of parts) {
+    if (!isPlainObject(part) || typeof part.text !== "string") {
+      return "only text message parts are supported";
+    }
+  }
+
+  return null;
+}
+
+function countTextPartChars(parts) {
+  return parts.reduce((total, part) => total + part.text.length, 0);
 }
 
 async function tryGemini(requestData, env) {
@@ -278,6 +441,8 @@ async function fallbackToCloudflareAI(requestData, env) {
 }
 
 async function readCaseBody(request) {
+  assertJsonContentType(request);
+
   const contentLength = Number(request.headers.get("Content-Length"));
   if (Number.isFinite(contentLength) && contentLength > MAX_CASE_BODY_BYTES) {
     throw new RequestError("Case payload is too large", 413);
@@ -292,6 +457,13 @@ async function readCaseBody(request) {
     return JSON.parse(rawBody);
   } catch {
     throw new RequestError("Request body must be valid JSON", 400);
+  }
+}
+
+function assertJsonContentType(request) {
+  const contentType = request.headers.get("Content-Type") || "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    throw new RequestError("Content-Type must be application/json", 415);
   }
 }
 

@@ -38,6 +38,7 @@ type CreateCaseParams = {
 type CreateCaseResponse = {
   id: string;
   url: string;
+  expiresAt?: string;
 };
 
 const caseEndpoint = (path = "") => {
@@ -113,7 +114,11 @@ export const createSharedCase = async (
     throw new Error("Case creation returned an invalid response");
   }
 
-  return { id: data.id, url: data.url };
+  return {
+    id: data.id,
+    url: data.url,
+    expiresAt: typeof data.expiresAt === "string" ? data.expiresAt : undefined,
+  };
 };
 
 export const loadSharedCase = async (id: string): Promise<SharedCase> => {

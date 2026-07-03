@@ -1,6 +1,7 @@
 import { FileText, RefreshCw, ShieldAlert, WandSparkles } from "lucide-react";
 import {
   BRANCHES,
+  BUREAUCRATIC_INPUT_MAX_LENGTH,
   CLS_BRANCH_BTN_ACTIVE,
   CLS_ITEM_ACTIVE,
   CLS_ITEM_INACTIVE,
@@ -139,7 +140,7 @@ export function TranslatorControls({
               ? "Вставте текст рапорту, наказу або службової записки..."
               : "Наприклад: Кіт скинув вазон на клавіатуру ноута..."
           }
-          maxLength={isPlainMode ? PLAIN_INPUT_MAX_LENGTH : undefined}
+          maxLength={isPlainMode ? PLAIN_INPUT_MAX_LENGTH : BUREAUCRATIC_INPUT_MAX_LENGTH}
           disabled={isLoading}
           className={`${isPlainMode ? "h-64" : "h-32"} w-full resize-none border border-[#22321e] bg-[#070a08] p-3 text-sm text-[#e9f0e6] outline-none transition-all placeholder:text-[#3d5037] focus:border-[#00ff66] focus:shadow-[0_0_8px_rgba(0,255,102,0.1)] focus:ring-1 focus:ring-[#00ff66]/20 font-sans`}
         />

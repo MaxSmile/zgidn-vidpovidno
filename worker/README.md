@@ -127,7 +127,7 @@ A `GET` request should return `405`; generation uses `POST`.
 
 ## Shared case API
 
-Create a permanent public snapshot:
+Create a public snapshot that expires after 30 days:
 
 ```http
 POST /cases
@@ -146,7 +146,8 @@ The response is `201 Created`:
 ```json
 {
   "id": "78f69ded0ac44e2f8a30",
-  "url": "https://zgidno-vidpovidno.web.app/?case=78f69ded0ac44e2f8a30"
+  "url": "https://zgidno-vidpovidno.web.app/?case=78f69ded0ac44e2f8a30",
+  "expiresAt": "2026-08-02T12:00:00.000Z"
 }
 ```
 
@@ -156,13 +157,13 @@ Retrieve the exact snapshot:
 GET /cases/78f69ded0ac44e2f8a30
 ```
 
-Cases are immutable and permanent. Unknown, malformed, or non-public case IDs
-all return the same `404` response.
+Cases are immutable and expire automatically. Unknown, malformed, expired, or
+non-public case IDs all return the same `404` response.
 
 ## Remaining implementation
 
 The shared case storage API is implemented. Remaining D1 work:
 
 - `POST /generate` cache lookup and write;
-- request validation, case rate limiting, and restricted CORS;
+- request validation tests, layered abuse controls, and restricted CORS;
 - automated Worker tests for generation fallback, cache hits, and case lookup.
