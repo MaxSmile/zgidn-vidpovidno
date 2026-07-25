@@ -95,6 +95,45 @@ npm run dev
 Open http://localhost:4321 in your browser.
 
 Відкрийте http://localhost:4321 у браузері.
+---
+
+## Linting and Type Checking / Лінтинг і перевірка типів
+
+The project includes `lint` and `type-check` scripts. CI runs both before
+tests — failures block the pipeline.
+
+```bash
+# Check TypeScript types in the web app (uses astro check)
+npm run type-check
+
+# Run ESLint across src/ (Astro + React + TypeScript rules)
+npm run lint
+```
+
+### Worker type generation
+
+The Cloudflare Worker in `worker/` generates typed binding declarations via
+`wrangler types`. This requires a `.wrangler-types.env` file in the `worker/`
+directory (gitignored). Create it with dummy values so local type checking
+works:
+
+```bash
+# worker/.wrangler-types.env  (gitignored)
+GEMINI_API_KEY=dummy-key-for-type-generation
+```
+
+Then run from `worker/`:
+
+```bash
+# Generate binding types from wrangler.jsonc
+npm run types
+
+# Verify committed types match the config (CI step)
+npm run types:check
+```
+
+See `worker/README.md` for full Worker setup details, including D1 migrations
+and local development.
 
 ---
 

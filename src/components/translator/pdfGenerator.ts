@@ -25,9 +25,9 @@ export async function generatePdf({
       bolditalics: `${origin}/fonts/Roboto-MediumItalic.ttf`,
     },
   };
-  pdfMake.vfs = {};
+  (pdfMake as unknown as Record<string, unknown>).vfs = {};
 
-  const docDefinition: any = {
+  const docDefinition = {
     header: function () {
       return {
         text: "ПОДІЇ ТА ДІЙОВІ ОСОБИ ВИГАДАНІ, РАПОРТ ЗГЕНЕРОВАНО ZGIDNO-VIDPOVIDNO.WEB.APP",
@@ -228,5 +228,6 @@ export async function generatePdf({
     },
   };
 
+  // @ts-expect-error – @types/pdfmake TDocumentDefinitions is stricter than the actual API (margin tuples, canvas strokeColor, minWidth)
   pdfMake.createPdf(docDefinition).download(`Рапорт_${docNumber}.pdf`);
 }
