@@ -432,7 +432,6 @@ async function fallbackToCloudflareAI(requestData, env) {
   const rawText = extractCFAIResponseContent(cfResponse);
 
   return jsonResponse({
-    cfResponse,
     candidates: [{
       content: { parts: [{ text: rawText }], role: "model" },
       finishReason: "STOP",

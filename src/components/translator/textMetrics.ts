@@ -16,7 +16,7 @@ export const countResponseWords = (response: TranslationResponse): number => {
     response.regulation,
     response.authorized_by,
     response.operation_code,
-    ...(response.approvers || []).flatMap((approver) => [approver.role, approver.status]),
+     ...response.approvers.flatMap((approver) => [approver.role, approver.status]),
   ].join(" "));
 };
 

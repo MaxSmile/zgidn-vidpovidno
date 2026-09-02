@@ -22,7 +22,7 @@ export const initializeClientAnalytics = (): Promise<Analytics | null> => {
   if (!analyticsPromise) {
     analyticsPromise = isSupported()
       .then((supported) => (supported ? getAnalytics(app) : null))
-      .catch((error) => {
+       .catch((error: unknown) => {
         console.warn("Failed to initialize Firebase Analytics:", error);
         return null;
       });

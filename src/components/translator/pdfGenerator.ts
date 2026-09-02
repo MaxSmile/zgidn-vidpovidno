@@ -14,7 +14,7 @@ export async function generatePdf({
   reportData,
 }: GeneratePdfParams): Promise<void> {
   const pdfMakeModule = await import("pdfmake/build/pdfmake");
-  const pdfMake = pdfMakeModule.default || pdfMakeModule;
+  const pdfMake = pdfMakeModule.default;
 
   const origin = window.location.origin;
   pdfMake.fonts = {
@@ -229,5 +229,5 @@ export async function generatePdf({
   };
 
   // @ts-expect-error – @types/pdfmake TDocumentDefinitions is stricter than the actual API (margin tuples, canvas strokeColor, minWidth)
-  pdfMake.createPdf(docDefinition).download(`Рапорт_${docNumber}.pdf`);
+  void pdfMake.createPdf(docDefinition).download(`Рапорт_${docNumber}.pdf`);
 }
