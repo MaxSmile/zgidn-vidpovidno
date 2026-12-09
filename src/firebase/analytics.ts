@@ -4,9 +4,9 @@ import { initializeClientAnalytics } from "./client";
 const getAnalytics = (): Promise<Analytics | null> => initializeClientAnalytics();
 
 const track = (eventName: string, params?: Record<string, unknown>) => {
-  getAnalytics().then((a) => {
-    if (a) logEvent(a, eventName, params);
-  });
+  void getAnalytics().then((a) => {
+     if (a) logEvent(a, eventName, params);
+  }).catch(() => undefined);
 };
 
 export const trackGenerateAttempt = (branch: string, length: string, direction = "to_bureaucratic") =>

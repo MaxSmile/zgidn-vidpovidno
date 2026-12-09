@@ -110,7 +110,6 @@ function drawTextLines(
 }
 
 export async function renderShareCard(data: ShareCardData): Promise<Blob> {
-  await document.fonts?.ready;
 
   const canvas = document.createElement("canvas");
   canvas.width = CARD_WIDTH;

@@ -13,7 +13,6 @@ import {
   NOTICE_COPY_FAILED,
   NOTICE_SHARED,
   NOTICE_SHARE_FAILED,
-  NOTICE_SHARE_FALLBACK,
 } from "./translator/constants";
 import {
   createSharedCase,
@@ -323,39 +322,38 @@ export default function Translator() {
   };
 
   const onCopy = async () => {
-    if (mode === "to_plain" && !plainData) return;
-    if (mode === "to_bureaucratic" && !reportData) return;
+    const copyText =
+       mode === "to_plain"
+             ? (plainData ? formatPlainLanguageForCopy(plainData) : null)
+             : (reportData
+                 ? formatReportForCopy({ reportData, docNumber, docDate, activeBranch })
+                 : null);
+    if (!copyText) return;
 
     try {
-      const text = mode === "to_plain"
-        ? formatPlainLanguageForCopy(plainData!)
-        : formatReportForCopy({
-          reportData: reportData!,
-          docNumber,
-          docDate,
-          activeBranch,
-        });
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(copyText);
       setActionNotice(
         mode === "to_plain" ? "ПОЯСНЕННЯ СКОПІЙОВАНО ДО БУФЕРА ОБМІНУ." : NOTICE_COPIED,
-      );
+        );
       trackCopyReport(mode);
-    } catch {
+      } catch {
       setActionNotice(NOTICE_COPY_FAILED);
-    }
-  };
+      }
+    };
 
   const ensureSharedCase = async (): Promise<string | null> => {
     if (isShareLoading) return null;
-    if (mode === "to_plain" && !plainData) return null;
-    if (mode === "to_bureaucratic" && !reportData) return null;
+    const caseResult = mode === "to_plain" ? plainData : reportData;
+    if (!caseResult) return null;
 
-    if (
-      mode === "to_plain" &&
-      !savedCaseId &&
-      !window.confirm("Посилання буде публічним: кожен, хто його отримає, зможе прочитати цей документ і пояснення. Продовжити?")
-    ) {
-      return null;
+    if (!savedCaseId) {
+      const confirmMessage = mode === "to_plain"
+        ? "Посилання буде публічним протягом 30 днів: кожен, хто його отримає, зможе прочитати цей документ і пояснення. Не вставляйте секретні або персональні дані. Продовжити?"
+        : "Посилання буде публічним протягом 30 днів: кожен, хто його отримає, зможе прочитати опис інциденту та згенерований рапорт. Не вставляйте секретні або персональні дані. Продовжити?";
+
+      if (!window.confirm(confirmMessage)) {
+        return null;
+      }
     }
 
     setIsShareLoading(true);
@@ -368,7 +366,7 @@ export default function Translator() {
         const created = await createSharedCase({
           mode,
           sourceText: inputText,
-          result: mode === "to_plain" ? plainData! : reportData!,
+          result: caseResult,
           ui: mode === "to_plain"
             ? {}
             : {
@@ -404,16 +402,10 @@ export default function Translator() {
         url: caseUrl,
       };
 
-      if (navigator.share) {
-        await navigator.share(payload);
-        setActionNotice(NOTICE_SHARED);
-        trackShareReport(mode);
-        return;
-      }
-
-      await navigator.clipboard.writeText(caseUrl);
-      setActionNotice(NOTICE_SHARE_FALLBACK);
+    await navigator.share(payload);
+      setActionNotice(NOTICE_SHARED);
       trackShareReport(mode);
+      return;
     } catch {
       setActionNotice(NOTICE_SHARE_FAILED);
     }
@@ -479,7 +471,7 @@ export default function Translator() {
               setGenerationLength(length);
             }}
             onInputTextChange={setInputText}
-            onSubmit={runTranslation}
+            onSubmit={() => void runTranslation()}
           />
 
           <div className="space-y-4">
@@ -491,9 +483,9 @@ export default function Translator() {
                 isShareLoading={isShareLoading}
                 loadingStep={loadingStep}
                 savedCaseId={savedCaseId}
-                onCopy={onCopy}
+                onCopy={() => void onCopy()}
                 onCreateCaseUrl={ensureSharedCase}
-                onShare={onShare}
+                onShare={() => void onShare()}
               />
             ) : (
               <TranslatorOutput
@@ -510,9 +502,9 @@ export default function Translator() {
                 reportData={reportData}
                 savedCaseId={savedCaseId}
                 selectedLengthOption={selectedLengthOption}
-                onCopy={onCopy}
+                onCopy={() => void onCopy()}
                 onCreateCaseUrl={ensureSharedCase}
-                onShare={onShare}
+                onShare={() => void onShare()}
               />
             )}
           </div>

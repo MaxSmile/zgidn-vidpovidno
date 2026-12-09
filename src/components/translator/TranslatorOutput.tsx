@@ -167,7 +167,7 @@ export function TranslatorOutput({
             Електронне погодження документа (СЕД):
           </h4>
           <div className="space-y-1.5">
-            {reportData.approvers?.map((approver, index) => (
+             {reportData.approvers.map((approver, index) => (
               <div
                 key={`${approver.role}-${index}`}
                 className={`flex items-center justify-between border px-3 py-1.5 text-[0.7rem] rounded-sm uppercase tracking-[0.05em] ${getStatusClass(approver.status)}`}
@@ -219,7 +219,7 @@ export function TranslatorOutput({
         <button
           type="button"
           disabled={isPdfLoading}
-          onClick={handleDownloadPdf}
+          onClick={() => void handleDownloadPdf()}
           className={`${CLS_ACTION_BTN} disabled:cursor-wait disabled:opacity-60`}
         >
           {isPdfLoading ? <LoaderCircle size={13} className="animate-spin" /> : <FileText size={13} />}

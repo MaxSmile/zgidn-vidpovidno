@@ -83,20 +83,18 @@ export function ShareCardDialog({ data, onCreateCaseUrl }: ShareCardDialogProps)
   const shareFile = async () => {
     const blob = await ensureImage();
     const shareFile = new File([blob], createImageFileName(), { type: "image/png" });
-    if (navigator.canShare?.({ files: [shareFile] })) {
+    if (navigator.canShare({ files: [shareFile] })) {
       await navigator.share({ files: [shareFile], title: SHARE_TEXT, text: SHARE_TEXT });
       return;
     }
     downloadBlob(blob);
     setNotice("PNG завантажено. Додайте його до допису.");
   };
-
   const copyImage = async () => {
     const blob = await ensureImage();
-    if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
-      downloadBlob(blob);
+    if (typeof navigator.clipboard.write !== "function" || typeof ClipboardItem === "undefined") {
       setNotice("Копіювання зображень недоступне. PNG завантажено.");
-      return;
+     return;
     }
     await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
     setNotice("Картку скопійовано. Вставте її в допис.");
@@ -145,7 +143,7 @@ export function ShareCardDialog({ data, onCreateCaseUrl }: ShareCardDialogProps)
 
   return (
     <>
-      <button type="button" onClick={openDialog} className={CLS_ACTION_BTN}>
+      <button type="button" onClick={() => void openDialog()} className={CLS_ACTION_BTN}>
         <Image size={13} />
         Поділитися карткою
       </button>

@@ -62,6 +62,7 @@ export const PLAIN_LANGUAGE_PRESETS = [
 ];
 
 export const PLAIN_INPUT_MAX_LENGTH = 12000;
+export const BUREAUCRATIC_INPUT_MAX_LENGTH = 12000;
 
 export const APP_VERSION = "v2.5.0-CLOUDFLARE";
 export const WORKER_URL = "https://zgidno-vidpovidno.vasilkoff-dev.workers.dev/";

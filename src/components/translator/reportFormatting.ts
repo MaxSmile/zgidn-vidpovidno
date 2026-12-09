@@ -34,8 +34,8 @@ export const formatReportForCopy = ({
   activeBranch: Branch;
 }): string => {
   const approversStr = reportData.approvers
-    ? reportData.approvers.map((approver) => `- ${approver.role}: [${approver.status}]`).join("\n")
-    : "";
+     .map((approver) => `- ${approver.role}: [${approver.status}]`)
+     .join("\n");
 
   return `--- МІНІСТЕРСТВО ОБОРОНИ УКРАЇНИ ---
 Реєстраційний №: ${docNumber}
